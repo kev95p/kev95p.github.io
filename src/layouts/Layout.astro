@@ -1,57 +1,65 @@
 ---
+import { defaultLang, getLang, homePath, languages, useTranslations, type Lang } from '../i18n/ui';
+import { getProfile } from '../data/profile';
+
 interface Props {
-	title?: string;
-	description?: string;
+	title: string;
+	description: string;
 }
 
-const {
-	title = 'Kevin Pleitez - Fullstack Developer',
-	description = 'Fullstack Developer with 7+ years of experience in mobile (iOS, Android, Flutter), backend (Node.js, Java, PHP), and AI-assisted development.',
-} = Astro.props;
+const { title, description } = Astro.props;
+
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+const ogLocales: Record<Lang, string> = { en: 'en_US', es: 'es_SV' };
 
 const siteUrl = Astro.site?.origin ?? 'https://kev95p.github.io';
 const canonicalUrl = `${siteUrl}${Astro.url.pathname}`;
 const ogImageUrl = `${siteUrl}/og-image.png`;
+const alternates = (Object.keys(languages) as Lang[]).map((code) => ({
+	code,
+	href: `${siteUrl}${homePath(code)}`,
+}));
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="description" content={description} />
 		<meta name="author" content="Kevin Pleitez" />
 		<meta name="robots" content="index, follow" />
-		<meta name="theme-color" content="#0f172a" />
+		<meta name="theme-color" content="#0a1128" />
 
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="canonical" href={canonicalUrl} />
+		{alternates.map((alt) => <link rel="alternate" hreflang={alt.code} href={alt.href} />)}
+		<link rel="alternate" hreflang="x-default" href={`${siteUrl}${homePath(defaultLang)}`} />
 
 		<title>{title}</title>
 
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />
 		<meta property="og:type" content="website" />
+		<meta property="og:locale" content={ogLocales[lang]} />
+		{
+			alternates
+				.filter((alt) => alt.code !== lang)
+				.map((alt) => <meta property="og:locale:alternate" content={ogLocales[alt.code]} />)
+		}
 		<meta property="og:url" content={canonicalUrl} />
 		<meta property="og:image" content={ogImageUrl} />
-		<meta property="og:image:alt" content="Kevin Pleitez - Fullstack Developer" />
+		<meta property="og:image:alt" content={title} />
 
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:title" content={title} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={ogImageUrl} />
 
-		<link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin />
-		<link rel="preload" href="/fonts/inter-medium.woff2" as="font" type="font/woff2" crossorigin />
-		<link
-			rel="preload"
-			href="/fonts/inter-semibold.woff2"
-			as="font"
-			type="font/woff2"
-			crossorigin
-		/>
-		<link rel="preload" href="/fonts/inter-bold.woff2" as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href="/fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin />
 
 		<script
 			is:inline
@@ -59,11 +67,12 @@ const ogImageUrl = `${siteUrl}/og-image.png`;
 			set:html={JSON.stringify({
 				'@context': 'https://schema.org',
 				'@type': 'Person',
-				name: 'Kevin Pleitez',
-				jobTitle: 'Fullstack Developer',
+				name: profile.name,
+				jobTitle: profile.title,
 				description: description,
-				email: 'pleitez95geova@gmail.com',
-				url: 'https://kev95p.github.io',
+				email: profile.email,
+				url: profile.website,
+				knowsLanguage: ['es', 'en'],
 				address: {
 					'@type': 'PostalAddress',
 					addressLocality: 'San Salvador',
@@ -77,7 +86,7 @@ const ogImageUrl = `${siteUrl}/og-image.png`;
 		/>
 	</head>
 	<body>
-		<a href="#main-content" class="skip-link">Skip to main content</a>
+		<a href="#main-content" class="skip-link">{t('skipLink')}</a>
 		<main id="main-content">
 			<slot />
 		</main>
@@ -86,35 +95,74 @@ const ogImageUrl = `${siteUrl}/og-image.png`;
 
 <style is:global>
 	@font-face {
-		font-family: 'Inter';
-		src: url('/fonts/inter-regular.woff2') format('woff2');
-		font-weight: 400;
+		font-family: 'Overpass';
 		font-style: normal;
+		font-weight: 100 900;
 		font-display: swap;
+		src: url('/fonts/overpass-latin-ext.woff2') format('woff2');
+		unicode-range:
+			U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+			U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+			U+A720-A7FF;
 	}
 
 	@font-face {
-		font-family: 'Inter';
-		src: url('/fonts/inter-medium.woff2') format('woff2');
-		font-weight: 500;
+		font-family: 'Overpass';
 		font-style: normal;
+		font-weight: 100 900;
 		font-display: swap;
+		src: url('/fonts/overpass-latin.woff2') format('woff2');
+		unicode-range:
+			U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+			U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 	}
 
-	@font-face {
-		font-family: 'Inter';
-		src: url('/fonts/inter-bold.woff2') format('woff2');
-		font-weight: 700;
-		font-style: normal;
-		font-display: swap;
-	}
+	:root {
+		/* Night map: ground, plates, hairlines, signage ink */
+		--color-ground: #0a1128;
+		--color-plate: #111a36;
+		--color-rule: #263157;
+		--color-ink: #eef0ea;
+		--color-ink-muted: #a7aec2;
 
-	@font-face {
-		font-family: 'Inter';
-		src: url('/fonts/inter-semibold.woff2') format('woff2');
-		font-weight: 600;
-		font-style: normal;
-		font-display: swap;
+		/* Line inks: flat, used only as lines, ticks and legend swatches */
+		--line-mobile: #ee3b2f;
+		--line-backend: #2f8fe8;
+		--line-web: #f5b301;
+		--line-ai: #19b26b;
+
+		--font-sign: 'Overpass', 'Helvetica Neue', Arial, sans-serif;
+
+		/* Type ramp (see DESIGN.md) */
+		--text-display: clamp(3rem, 1.6rem + 5.6vw, 6rem);
+		--text-headline: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+		--text-terminus: clamp(1.5rem, 1rem + 1.4vw, 2.25rem);
+		--text-title: 1.5rem;
+		--text-title-sm: 1.25rem;
+		--text-lead: 1.125rem;
+		--text-body: 1.0625rem;
+		--text-ui: 1rem;
+		--text-small: 0.9375rem;
+		--text-label: 0.875rem;
+
+		--space-1: 0.25rem;
+		--space-2: 0.5rem;
+		--space-3: 0.75rem;
+		--space-4: 1rem;
+		--space-5: 1.5rem;
+		--space-6: 2rem;
+		--space-7: 3rem;
+		--space-8: 4.5rem;
+		--space-9: 6rem;
+
+		--page-max: 72rem;
+		--measure: 40rem;
+		--lane: 14px;
+		--stroke: 7px;
+
+		--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+		color-scheme: dark;
 	}
 
 	*,
@@ -124,123 +172,242 @@ const ogImageUrl = `${siteUrl}/og-image.png`;
 	}
 
 	html {
-		scroll-behavior: smooth;
+		background-color: var(--color-ground);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		html {
+			scroll-behavior: smooth;
+		}
 	}
 
 	body {
 		margin: 0;
-		font-family:
-			'Inter',
-			-apple-system,
-			BlinkMacSystemFont,
-			'Segoe UI',
-			Roboto,
-			Oxygen,
-			Ubuntu,
-			Cantarell,
-			sans-serif;
-		line-height: 1.6;
-		color: var(--color-text);
-		background-color: var(--color-background);
+		font-family: var(--font-sign);
+		font-size: var(--text-body);
+		line-height: 1.55;
+		color: var(--color-ink);
+		background-color: var(--color-ground);
+		-webkit-font-smoothing: antialiased;
 	}
 
-	:root {
-		--color-primary: #60a5fa;
-		--color-primary-dark: #3b82f6;
-		--color-text: #f1f5f9;
-		--color-text-muted: #94a3b8;
-		--color-background: #0f172a;
-		--color-surface: #1e293b;
-		--color-border: #334155;
-		--spacing-xs: 0.375rem;
-		--spacing-sm: 0.75rem;
-		--spacing-md: 1.5rem;
-		--spacing-lg: 2.5rem;
-		--spacing-xl: 3.5rem;
-		--max-width: 720px;
-		--border-radius: 6px;
+	::selection {
+		background-color: var(--line-web);
+		color: var(--color-ground);
 	}
 
 	.skip-link {
 		position: absolute;
-		top: -40px;
+		top: 0;
 		left: 0;
-		background: var(--color-primary);
-		color: white;
-		padding: 8px;
 		z-index: 100;
-		transition: top 0.3s;
+		padding: var(--space-2) var(--space-4);
+		background: var(--color-ink);
+		color: var(--color-ground);
+		font-weight: 700;
+		transform: translateY(-110%);
 	}
 
 	.skip-link:focus {
-		top: 0;
+		transform: none;
 	}
 
 	.container {
-		max-width: var(--max-width);
+		max-width: var(--page-max);
 		margin: 0 auto;
-		padding: 0 var(--spacing-sm);
+		padding: 0 var(--space-5);
 	}
 
 	section {
-		padding: var(--spacing-md) 0;
+		padding: var(--space-8) 0;
 	}
 
 	h1,
 	h2,
 	h3,
-	h4,
-	h5,
-	h6 {
+	h4 {
 		margin: 0;
-		font-weight: 600;
-		line-height: 1.2;
-	}
-
-	h1 {
-		font-size: 2rem;
+		font-weight: 800;
+		line-height: 1.1;
+		letter-spacing: -0.01em;
+		text-wrap: balance;
 	}
 
 	h2 {
-		font-size: 1.5rem;
-		color: var(--color-text);
-		margin-bottom: var(--spacing-sm);
+		font-size: var(--text-headline);
+		margin-bottom: var(--space-6);
 	}
 
 	h3 {
-		font-size: 1.1rem;
+		font-size: var(--text-title-sm);
+		font-weight: 700;
 	}
 
 	p {
 		margin: 0;
+		text-wrap: pretty;
 	}
 
 	a {
-		color: var(--color-primary);
-		text-decoration: none;
-		transition: color 0.2s ease;
+		color: var(--color-ink);
+		text-decoration-line: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+		text-decoration-color: var(--line-backend);
 	}
 
 	a:hover {
-		color: var(--color-primary-dark);
+		text-decoration-color: var(--color-ink);
 	}
 
-	a:focus-visible {
-		outline: 2px solid var(--color-primary);
-		outline-offset: 2px;
+	:focus-visible {
+		outline: 3px solid var(--line-web);
+		outline-offset: 3px;
+	}
+
+	/* Signage buttons, shared by the hero terminus and the closing terminus */
+	.sign-button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 2.75rem;
+		padding: 0.55rem 1.1rem 0.45rem;
+		border: 2px solid var(--color-ink);
+		border-radius: 999px;
+		font-weight: 700;
+		font-size: var(--text-ui);
+		line-height: 1;
+		text-decoration: none;
+		color: var(--color-ink);
+		transition:
+			background-color 0.2s var(--ease-out),
+			color 0.2s var(--ease-out);
+	}
+
+	.sign-button svg {
+		flex-shrink: 0;
+	}
+
+	.sign-button:hover {
+		background-color: var(--color-ink);
+		color: var(--color-ground);
+	}
+
+	.sign-button.is-primary {
+		background-color: var(--color-ink);
+		color: var(--color-ground);
+	}
+
+	.sign-button.is-primary:hover {
+		background-color: transparent;
+		color: var(--color-ink);
+	}
+
+	/* Inline lists separated by a drawn, centred dot that never starts a line */
+	.dot-list {
+		display: flex;
+		flex-wrap: wrap;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.dot-list > li {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.dot-list > li:not(:last-child)::after,
+	.dot-before::before {
+		content: '';
+		flex-shrink: 0;
+		width: 0.25em;
+		height: 0.25em;
+		margin: 0 0.55em;
+		border-radius: 50%;
+		background-color: currentColor;
+		opacity: 0.7;
+	}
+
+	.dot-before {
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	/* Terminus sign: the pill that ends the lines (hero title, closing contact) */
+	.terminus-sign {
+		padding: 0.9rem 1.6rem 0.7rem;
+		border: 4px solid var(--color-ink);
+		border-radius: 999px;
+		font-size: var(--text-terminus);
+		font-weight: 800;
+		line-height: 1.05;
+		letter-spacing: -0.015em;
+	}
+
+	/* "Serves" ticks: which lines a station or project is on (never color alone) */
+	.serves {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-4);
+		font-size: var(--text-label);
+		color: var(--color-ink-muted);
+	}
+
+	.serves-item {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.serves-item::before {
+		content: '';
+		width: 0.875rem;
+		height: 4px;
+		background-color: var(--line);
+	}
+
+	/* Line filter: one line focused, everything it does not serve recedes */
+	[data-lines] {
+		transition: opacity 0.3s var(--ease-out);
+	}
+
+	html[data-focus-line='mobile'] [data-lines]:not([data-lines~='mobile']),
+	html[data-focus-line='backend'] [data-lines]:not([data-lines~='backend']),
+	html[data-focus-line='web'] [data-lines]:not([data-lines~='web']),
+	html[data-focus-line='ai'] [data-lines]:not([data-lines~='ai']) {
+		opacity: 0.18;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			animation: none !important;
+			transition: none !important;
+		}
 	}
 
 	@media (max-width: 640px) {
-		h1 {
-			font-size: 1.75rem;
+		body {
+			font-size: var(--text-ui);
 		}
 
-		h2 {
-			font-size: 1.25rem;
+		.container {
+			padding: 0 var(--space-4);
 		}
 
 		section {
-			padding: var(--spacing-md) 0;
+			padding: var(--space-7) 0;
 		}
 	}
 </style>

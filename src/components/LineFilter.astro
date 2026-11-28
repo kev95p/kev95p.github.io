@@ -1,0 +1,148 @@
+---
+import { getLines } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
+
+interface Props {
+	label?: string;
+	/** Single scrolling row with no visible label, for the sticky bar on narrow screens. */
+	compact?: boolean;
+}
+
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const lines = getLines(lang);
+const { label = t('highlightLine'), compact = false } = Astro.props;
+---
+
+<div class:list={['line-filter', compact && 'is-compact']} role="group" aria-label={label}>
+	<span class="filter-label" aria-hidden="true">{label}</span>
+	<ul class="chips" role="list">
+		{
+			lines.map((line) => (
+				<li>
+					<button
+						type="button"
+						class="chip"
+						data-line-toggle={line.id}
+						aria-pressed="false"
+						style={`--line: var(--line-${line.id})`}
+					>
+						<span class="swatch" aria-hidden="true" />
+						{line.label}
+					</button>
+				</li>
+			))
+		}
+	</ul>
+</div>
+
+<style>
+	.line-filter {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+	}
+
+	.filter-label {
+		color: var(--color-ink-muted);
+		font-size: var(--text-small);
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 2.75rem;
+		padding: 0.45rem 0.9rem 0.35rem 0.75rem;
+		border: 2px solid var(--color-rule);
+		border-radius: 999px;
+		background: transparent;
+		color: var(--color-ink);
+		font: inherit;
+		font-size: var(--text-small);
+		font-weight: 600;
+		line-height: 1;
+		cursor: pointer;
+		transition:
+			border-color 0.2s var(--ease-out),
+			background-color 0.2s var(--ease-out);
+	}
+
+	.chip:hover {
+		border-color: var(--line);
+	}
+
+	.chip[aria-pressed='true'] {
+		border-color: var(--line);
+		background-color: var(--color-plate);
+	}
+
+	.is-compact {
+		flex-direction: column;
+		align-items: stretch;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+
+	.is-compact .filter-label {
+		font-size: var(--text-label);
+	}
+
+	.is-compact .chips {
+		min-width: 0;
+		max-width: 100%;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.is-compact .chip {
+		white-space: nowrap;
+	}
+
+	.swatch {
+		width: 1.5rem;
+		height: var(--stroke);
+		margin-top: -2px;
+		background-color: var(--line);
+	}
+</style>
+
+<script>
+	const root = document.documentElement;
+	const chips = () => document.querySelectorAll<HTMLButtonElement>('[data-line-toggle]');
+
+	function setFocus(line: string | null) {
+		if (line) {
+			root.dataset.focusLine = line;
+		} else {
+			delete root.dataset.focusLine;
+		}
+		chips().forEach((chip) => {
+			chip.setAttribute('aria-pressed', String(chip.dataset.lineToggle === line));
+		});
+	}
+
+	chips().forEach((chip) => {
+		chip.addEventListener('click', () => {
+			const line = chip.dataset.lineToggle ?? null;
+			setFocus(root.dataset.focusLine === line ? null : line);
+		});
+	});
+
+	document.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape' && root.dataset.focusLine) {
+			setFocus(null);
+		}
+	});
+</script>

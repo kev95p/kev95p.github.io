@@ -1,0 +1,155 @@
+---
+import { getLines, type LineId } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
+
+interface Props {
+	orientation: 'horizontal' | 'vertical';
+	/** Show "since" years beside the start terminals (horizontal only). */
+	showSince?: boolean;
+}
+
+const { orientation, showSince = false } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const lines = getLines(lang);
+
+/*
+ * Geometry is authored once along a "run" axis (where the lines travel) and a
+ * "cross" axis (where they sit side by side), then mapped to x/y per
+ * orientation. Lines run 14 units apart once bundled; diagonals are 45°.
+ */
+interface Route {
+	cross: number; // where the line starts across the bundle
+	start: number; // run position of the start terminal
+	bend: number; // run position where the 45° diagonal begins
+	final: number; // cross position once bundled
+	/** Lines running since before the map's left edge enter full-bleed instead of from a terminal. */
+	fromEdge?: boolean;
+}
+
+/* Far enough left to reach the viewport edge; the svg overflows visibly. */
+const EDGE = -4000;
+
+const horizontal = { run: [0, 700], bendEnd: 560, size: [700, 300] } as const;
+const vertical = { run: [0, 280], bendEnd: 240, size: [300, 280] } as const;
+const geo = orientation === 'horizontal' ? horizontal : vertical;
+
+const routes: Record<LineId, Route> =
+	orientation === 'horizontal'
+		? {
+				mobile: { cross: 40, start: 40, bend: 471, final: 129, fromEdge: true },
+				backend: { cross: 110, start: 40, bend: 527, final: 143, fromEdge: true },
+				web: { cross: 190, start: 40, bend: 527, final: 157, fromEdge: true },
+				ai: { cross: 260, start: 260, bend: 471, final: 171 },
+			}
+		: {
+				mobile: { cross: 40, start: 40, bend: 151, final: 129 },
+				backend: { cross: 110, start: 40, bend: 207, final: 143 },
+				web: { cross: 190, start: 40, bend: 207, final: 157 },
+				ai: { cross: 260, start: 90, bend: 151, final: 171 },
+			};
+
+const point = (run: number, cross: number) =>
+	orientation === 'horizontal' ? `${run} ${cross}` : `${cross} ${run}`;
+
+const paths = lines.map((line, index) => {
+	const r = routes[line.id];
+	const d = [
+		`M ${point(r.fromEdge ? EDGE : r.start, r.cross)}`,
+		`L ${point(r.bend, r.cross)}`,
+		`L ${point(geo.bendEnd, r.final)}`,
+		`L ${point(geo.run[1], r.final)}`,
+	].join(' ');
+	const [tx, ty] = point(r.start, r.cross).split(' ').map(Number);
+	const pos =
+		orientation === 'horizontal'
+			? { x: tx - 7, y: ty - 16, anchor: 'start' as const }
+			: { x: tx, y: ty - 16, anchor: 'middle' as const };
+	return { ...line, d, tx, ty, pos, terminal: !r.fromEdge, delay: index * 90 };
+});
+
+const [width, height] = geo.size;
+---
+
+<svg
+	class:list={['network', `network-${orientation}`]}
+	viewBox={`0 0 ${width} ${height}`}
+	aria-hidden="true"
+	focusable="false"
+>
+	{
+		paths.map((p) => (
+			<g data-lines={p.id}>
+				<path
+					class="route"
+					d={p.d}
+					pathLength="1"
+					style={`--line: var(--line-${p.id}); animation-delay: ${p.delay}ms`}
+				/>
+				{p.terminal && (
+					<circle class="terminal" cx={p.tx} cy={p.ty} r="7" style={`--line: var(--line-${p.id})`} />
+				)}
+				<text class="label" x={p.pos.x} y={p.pos.y} text-anchor={p.pos.anchor}>
+					{p.label}
+					{showSince && orientation === 'horizontal' && (
+						<tspan class="since" dx="10">
+							{t('since')} {p.since}
+						</tspan>
+					)}
+				</text>
+			</g>
+		))
+	}
+</svg>
+
+<style>
+	.network {
+		display: block;
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.route {
+		fill: none;
+		stroke: var(--line);
+		stroke-width: var(--stroke);
+		stroke-linejoin: round;
+		stroke-linecap: butt;
+		animation: draw 1.4s var(--ease-out) both;
+	}
+
+	.terminal {
+		fill: var(--color-ground);
+		stroke: var(--line);
+		stroke-width: 4;
+	}
+
+	.label {
+		fill: var(--color-ink);
+		font-family: var(--font-sign);
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.network-vertical .label {
+		font-size: 16px;
+	}
+
+	.since {
+		fill: var(--color-ink-muted);
+		font-weight: 400;
+	}
+
+	@keyframes draw {
+		from {
+			stroke-dasharray: 1;
+			stroke-dashoffset: 1;
+		}
+
+		to {
+			stroke-dasharray: 1;
+			stroke-dashoffset: 0;
+		}
+	}
+</style>

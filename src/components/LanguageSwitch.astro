@@ -1,0 +1,79 @@
+---
+import { getLang, homePath, languages, useTranslations, type Lang } from '../i18n/ui';
+
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const options = Object.entries(languages) as [Lang, string][];
+---
+
+<nav class="language-switch" aria-label={t('languageSwitch')}>
+	<ul role="list">
+		{
+			options.map(([code, name]) => (
+				<li>
+					<a
+						href={homePath(code)}
+						hreflang={code}
+						lang={code}
+						aria-current={code === lang ? 'page' : undefined}
+					>
+						<span aria-hidden="true">{code.toUpperCase()}</span>
+						<span class="visually-hidden">{name}</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>
+
+<style>
+	.language-switch {
+		position: absolute;
+		top: 0;
+		right: 0;
+	}
+
+	ul {
+		display: flex;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: inline-grid;
+		place-items: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding: 0 var(--space-2);
+		border: 2px solid transparent;
+		border-radius: 999px;
+		color: var(--color-ink-muted);
+		font-weight: 700;
+		font-size: var(--text-small);
+		text-decoration: none;
+	}
+
+	a:hover {
+		color: var(--color-ink);
+		border-color: var(--color-rule);
+	}
+
+	a[aria-current='page'] {
+		color: var(--color-ink);
+		border-color: var(--color-ink);
+	}
+
+	/* Narrow screens: the name fills the row, so the switch takes its own line above it. */
+	@media (max-width: 640px) {
+		.language-switch {
+			position: static;
+			margin: calc(-1 * var(--space-4)) 0 var(--space-2);
+		}
+
+		ul {
+			justify-content: flex-end;
+		}
+	}
+</style>

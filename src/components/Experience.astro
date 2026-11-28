@@ -1,45 +1,139 @@
 ---
-interface ExperienceItem {
-	company: string;
-	role: string;
-	period: string;
-	location?: string;
-	description?: string;
-	details?: string[];
-}
+import LineFilter from './LineFilter.astro';
+import { getLines, type ExperienceItem, type LineId } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
 
 interface Props {
 	experiences: ExperienceItem[];
 }
 
 const { experiences } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const lines = getLines(lang);
+
+const lineIds = lines.map((line) => line.id);
+const lineLabel = Object.fromEntries(lines.map((line) => [line.id, line.label])) as Record<
+	LineId,
+	string
+>;
+
+type Segment = 'full' | 'to-marker' | 'from-marker';
+
+interface Stop {
+	lines: LineId[];
+}
+
+/*
+ * The map runs from "Today" (a cap station carrying every line still running)
+ * down through each role. A line opens at its newest stop, ends at its oldest,
+ * and passes straight through stops it does not serve in between, so every
+ * line end sits under a station marker rather than stopping bare.
+ */
+const today: Stop = { lines: experiences[0]?.lines ?? [] };
+const stops: Stop[] = [today, ...experiences];
+
+function lanesFor(row: number) {
+	return lineIds.flatMap((id, lane) => {
+		const served = stops.flatMap((stop, i) => (stop.lines.includes(id) ? [i] : []));
+		if (served.length < 2) return [];
+		const first = served[0];
+		const last = served[served.length - 1];
+		if (row < first || row > last) return [];
+		const segment: Segment = row === first ? 'from-marker' : row === last ? 'to-marker' : 'full';
+		return [{ id, lane, segment }];
+	});
+}
+
+function markerFor(stop: Stop) {
+	const served = stop.lines.map((id) => lineIds.indexOf(id));
+	const start = Math.min(...served);
+	return { start, span: Math.max(...served) - start + 1 };
+}
+
+const todayRail = { lanes: lanesFor(0), marker: markerFor(today) };
+const stations = experiences.map((exp, i) => ({
+	...exp,
+	lanes: lanesFor(i + 1),
+	marker: markerFor(exp),
+}));
 ---
 
 <section id="experience" class="experience" aria-labelledby="experience-heading">
 	<div class="container">
-		<h2 id="experience-heading">Experience</h2>
-		<ol class="timeline" role="list">
+		<h2 id="experience-heading">{t('experience')}</h2>
+
+		<div class="map-filter">
+			<LineFilter compact />
+		</div>
+
+		<div class="station is-cap">
+			<div class="rail" aria-hidden="true">
+				{
+					todayRail.lanes.map((lane) => (
+						<span
+							class:list={['lane', `seg-${lane.segment}`]}
+							data-lines={lane.id}
+							style={`--lane-index: ${lane.lane}; --line: var(--line-${lane.id})`}
+						/>
+					))
+				}
+				<span
+					class="marker"
+					style={`--marker-start: ${todayRail.marker.start}; --marker-span: ${todayRail.marker.span}`}
+				/>
+			</div>
+			<p class="today">{t('today')}</p>
+		</div>
+
+		<ol class="route-map" role="list">
 			{
-				experiences.map((exp) => (
-					<li class="timeline-item">
-						<div class="timeline-dot" aria-hidden="true" />
-						<article class="card">
-							<div class="card-header">
-								<div class="role-wrapper">
-									<h3 class="role">{exp.role}</h3>
-									<span class="company">{exp.company}</span>
-								</div>
-								<span class="period">{exp.period}</span>
-							</div>
-							{exp.location && <span class="location">{exp.location}</span>}
-							{exp.description && <p class="description">{exp.description}</p>}
-						{exp.details && (
-							<ul class="highlights" role="list">
-								{exp.details.map((detail) => (
-									<li>{detail}</li>
+				stations.map((station) => (
+					<li
+						class:list={['station', station.featured ? 'is-featured' : 'is-compact']}
+					>
+						<div class="rail" aria-hidden="true">
+							{station.lanes.map((lane) => (
+								<span
+									class:list={['lane', `seg-${lane.segment}`]}
+									data-lines={lane.id}
+									style={`--lane-index: ${lane.lane}; --line: var(--line-${lane.id})`}
+								/>
+							))}
+							<span
+								class="marker"
+								data-lines={station.lines.join(' ')}
+								style={`--marker-start: ${station.marker.start}; --marker-span: ${station.marker.span}`}
+							/>
+						</div>
+
+						<article class="stop" data-lines={station.lines.join(' ')}>
+							<header class="stop-head">
+								<h3 class="role">{station.role}</h3>
+								<p class="period">{station.period}</p>
+							</header>
+							<p class="company">
+								{station.company}
+								{station.client && <span class="client dot-before">
+										{t('forClient')} {station.client}
+									</span>}
+							</p>
+							<p class="serves">
+								<span class="visually-hidden">{t('linesPrefix')} </span>
+								{station.lines.map((id) => (
+									<span class="serves-item" style={`--line: var(--line-${id})`}>
+										{lineLabel[id]}
+									</span>
 								))}
-							</ul>
-						)}
+							</p>
+							<p class="summary">{station.summary}</p>
+							{station.featured && station.highlights && (
+								<ul class="highlights" role="list">
+									{station.highlights.map((item) => (
+										<li>{item}</li>
+									))}
+								</ul>
+							)}
 						</article>
 					</li>
 				))
@@ -49,168 +143,197 @@ const { experiences } = Astro.props;
 </section>
 
 <style>
-	.experience {
-		background-color: var(--color-background);
-	}
-
-	.timeline {
-		position: relative;
-		padding-left: 0;
-		margin: 0;
-		list-style: none;
-	}
-
-	.timeline-item {
-		position: relative;
-		padding-left: 1.5rem;
-		padding-bottom: var(--spacing-sm);
-	}
-
-	.timeline-item:last-child {
-		padding-bottom: 0;
-	}
-
-	.timeline-item::before {
-		content: '';
-		position: absolute;
-		left: 5px;
-		top: 22px;
-		bottom: 0;
-		width: 2px;
-		background-color: var(--color-border);
-	}
-
-	.timeline-item:last-child::before {
+	/* The hero legend is the filter on wide screens; on narrow ones it rides the map. */
+	.map-filter {
 		display: none;
 	}
 
-	.timeline-dot {
+	.is-cap {
+		--marker-y: 1.1rem;
+	}
+
+	.today {
+		padding-top: 0.45rem;
+		padding-bottom: var(--space-8);
+		font-weight: 800;
+		font-size: var(--text-body);
+	}
+
+	.route-map {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.station {
+		--rail: calc(var(--lane) * 4);
+		--marker-y: 2.36rem;
+		display: grid;
+		grid-template-columns: var(--rail) minmax(0, 1fr);
+		column-gap: var(--space-6);
+	}
+
+	.station.is-compact {
+		--marker-y: 1.66rem;
+	}
+
+	.rail {
+		position: relative;
+	}
+
+	.lane {
 		position: absolute;
-		left: 0;
-		top: 7px;
-		width: 12px;
-		height: 12px;
-		border-radius: 50%;
-		background-color: var(--color-primary);
-		border: 2px solid var(--color-background);
+		left: calc(var(--lane-index) * var(--lane) + (var(--lane) - var(--stroke)) / 2);
+		width: var(--stroke);
+		background-color: var(--line);
 	}
 
-	.card {
-		background-color: var(--color-surface);
-		border-radius: var(--border-radius);
-		padding: var(--spacing-sm);
-		border: 1px solid var(--color-border);
+	.seg-full {
+		top: 0;
+		bottom: 0;
 	}
 
-	.card-header {
+	.seg-to-marker {
+		top: 0;
+		height: var(--marker-y);
+	}
+
+	.seg-from-marker {
+		top: var(--marker-y);
+		bottom: 0;
+	}
+
+	.marker {
+		position: absolute;
+		top: calc(var(--marker-y) - 10px);
+		left: calc(var(--marker-start) * var(--lane) - 3px);
+		width: calc(var(--marker-span) * var(--lane) + 6px);
+		height: 20px;
+		border: 3px solid var(--color-ground);
+		border-radius: 999px;
+		background-color: var(--color-ink);
+	}
+
+	.stop {
+		max-width: var(--measure);
+		padding: var(--space-5) 0 var(--space-6);
+	}
+
+	.is-compact .stop {
+		padding: var(--space-4) 0 var(--space-5);
+	}
+
+	.stop-head {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--spacing-xs);
 		flex-wrap: wrap;
-	}
-
-	.role-wrapper {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0 var(--space-4);
 	}
 
 	.role {
-		color: var(--color-text);
-		font-size: 0.95rem;
-		line-height: 1.3;
+		font-size: var(--text-title);
+		font-weight: 800;
+		line-height: 1.15;
 	}
 
-	.company {
-		color: var(--color-primary);
-		font-weight: 500;
-		font-size: 0.85rem;
+	.is-compact .role {
+		font-size: var(--text-lead);
+		font-weight: 700;
 	}
 
 	.period {
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
+		color: var(--color-ink-muted);
+		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
-		background-color: rgba(96, 165, 250, 0.1);
-		padding: 0.125rem 0.5rem;
-		border-radius: 9999px;
 	}
 
-	.location {
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
-		display: block;
-		margin-top: 0.25rem;
+	.company {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		margin-top: var(--space-1);
+		font-weight: 600;
 	}
 
-	.description {
-		color: var(--color-text-muted);
-		font-size: 0.8rem;
-		margin-top: var(--spacing-xs);
+	.client {
+		font-weight: 400;
+		color: var(--color-ink-muted);
+	}
+
+	.serves {
+		margin-top: var(--space-2);
+	}
+
+	.summary {
+		margin-top: var(--space-3);
+		color: var(--color-ink);
+	}
+
+	.is-featured .summary {
+		font-size: var(--text-lead);
 		line-height: 1.5;
 	}
 
+	.is-compact .summary {
+		color: var(--color-ink-muted);
+	}
+
 	.highlights {
-		margin: var(--spacing-xs) 0 0 0;
-		padding-left: 1rem;
-		list-style: disc;
-		color: var(--color-text-muted);
-		font-size: 0.8rem;
-		line-height: 1.6;
+		margin: var(--space-3) 0 0;
+		padding-left: 1.1rem;
+		color: var(--color-ink-muted);
 	}
 
-	.highlights li {
-		margin-bottom: 0.25rem;
+	.highlights li::marker {
+		color: var(--color-rule);
 	}
 
-	.highlights li:last-child {
-		margin-bottom: 0;
+	.highlights li + li {
+		margin-top: var(--space-2);
 	}
 
-	@media (min-width: 480px) {
-		.timeline-item {
-			padding-left: 2rem;
-		}
-
-		.timeline-dot {
-			left: 0;
-			width: 12px;
-			height: 12px;
-		}
-
-		.timeline-item::before {
-			left: 5px;
+	@media (max-width: 860px) {
+		.map-filter {
+			display: block;
+			position: sticky;
+			top: 0;
+			z-index: 5;
+			margin: 0 calc(-1 * var(--space-4)) var(--space-4);
+			padding: var(--space-2) var(--space-4);
+			background-color: var(--color-ground);
+			border-bottom: 1px solid var(--color-rule);
 		}
 	}
 
-	@media (min-width: 640px) {
-		.card-header {
-			flex-wrap: nowrap;
+	@media (max-width: 640px) {
+		.station {
+			column-gap: var(--space-4);
+		}
+
+		.station.is-featured {
+			--marker-y: 2.22rem;
+		}
+
+		.today {
+			padding-bottom: var(--space-7);
+		}
+
+		/* The client drops to its own line here, so it loses the leading dot. */
+		.client {
+			flex-basis: 100%;
+		}
+
+		.client::before {
+			display: none;
 		}
 
 		.role {
-			font-size: 1rem;
+			font-size: var(--text-title-sm);
 		}
 
-		.company {
-			font-size: 0.9rem;
-		}
-
-		.period {
-			font-size: 0.8rem;
-		}
-
-		.location {
-			font-size: 0.8rem;
-		}
-
-		.description {
-			font-size: 0.85rem;
-		}
-
-		.highlights {
-			font-size: 0.85rem;
+		.stop-head {
+			flex-direction: column;
 		}
 	}
 </style>
