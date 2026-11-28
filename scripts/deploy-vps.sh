@@ -51,8 +51,33 @@ set -euo pipefail
 TAG="$1"; RELEASE_DIR="$2"; COMPOSE_FILE="$3"; COMPOSE_LINK="$4"; NGINX_BASE="$5"; DOMAIN="$6"
 cd ~/"$RELEASE_DIR"
 
+# - absolute_redirect off: "/es" -> "/es/" stays on https behind Cloudflare/Traefik
+#   (an absolute redirect would point to http://, since nginx itself only sees http).
+# - error_page: serve the site's own 404 page with a real 404 status.
+# - /_astro/ files have content hashes in their names, so they can be cached forever.
+cat > default.conf <<'NGINX'
+server {
+	listen 80;
+	listen [::]:80;
+	server_name _;
+	root /usr/share/nginx/html;
+	index index.html;
+	absolute_redirect off;
+	error_page 404 /404.html;
+
+	location / {
+		try_files $uri $uri/ =404;
+	}
+
+	location /_astro/ {
+		add_header Cache-Control "public, max-age=31536000, immutable";
+	}
+}
+NGINX
+
 cat > Dockerfile <<DOCKERFILE
 FROM ${NGINX_BASE}
+COPY default.conf /etc/nginx/conf.d/default.conf
 COPY dist/ /usr/share/nginx/html/
 DOCKERFILE
 
@@ -73,7 +98,7 @@ rollback() {
 
 docker compose -f "$COMPOSE_LINK" up -d --wait || rollback
 
-for path in / /es/ /robots.txt /sitemap.xml; do
+for path in / /es/ /robots.txt /sitemap-index.xml; do
 	curl -fsS -o /dev/null "http://127.0.0.1:18080${path}" || rollback
 done
 curl -fsS -o /dev/null --resolve "${DOMAIN}:443:127.0.0.1" "https://${DOMAIN}/" || rollback

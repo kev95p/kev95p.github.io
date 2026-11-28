@@ -1,11 +1,12 @@
 {
-	"name": "Kevin Pleitez - Mobile Developer",
+	"name": "Kevin Pleitez - Fullstack Developer",
 	"short_name": "Kevin Pleitez",
-	"description": "Mobile Developer with 7+ years of experience in iOS, Android, Flutter, and cross-platform development.",
+	"description": "Fullstack & Mobile Developer with 7+ years of experience in iOS, Android, Flutter, Node.js and Java.",
+	"lang": "en",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#0f172a",
-	"theme_color": "#0f172a",
+	"background_color": "#0a1128",
+	"theme_color": "#0a1128",
 	"icons": [
 		{
 			"src": "/favicon.svg",

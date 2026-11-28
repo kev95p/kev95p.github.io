@@ -1,9 +1,14 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://kev95p.github.io',
+	// Primary domain: canonical URLs, hreflang, Open Graph and the sitemap all point here,
+	// including on the GitHub Pages copy (kev95p.github.io).
+	site: 'https://me.kpleitez.dev',
+	// One canonical form per URL (static hosts serve directories with a trailing slash).
+	trailingSlash: 'always',
 	i18n: {
 		locales: ['en', 'es'],
 		defaultLocale: 'en',
@@ -11,4 +16,14 @@ export default defineConfig({
 			prefixDefaultLocale: false,
 		},
 	},
+	integrations: [
+		sitemap({
+			// Adds <xhtml:link hreflang> alternates between /path/ and /es/path/.
+			i18n: {
+				defaultLocale: 'en',
+				locales: { en: 'en', es: 'es' },
+			},
+			filter: (page) => !page.includes('/404'),
+		}),
+	],
 });

@@ -20,8 +20,13 @@ export function homePath(lang: Lang): string {
 const ui = {
 	en: {
 		skipLink: 'Skip to main content',
+		metaTitle: 'Kevin Pleitez | Fullstack & Mobile Developer in El Salvador',
 		metaDescription:
-			'Fullstack Developer with 7+ years in mobile (iOS, Android, Flutter), backend (Node.js, Java, PHP), and AI-assisted development.',
+			'Fullstack & Mobile Developer in San Salvador with 7+ years in iOS, Android, Flutter, Node.js and Java. Open to remote roles and freelance projects.',
+		notFoundTitle: 'Page not found | Kevin Pleitez',
+		notFoundHeading: 'Page not found',
+		notFoundText: "The page you're looking for doesn't exist or has moved.",
+		notFoundHome: 'Go to the home page',
 		languageSwitch: 'Language',
 		highlightLine: 'Highlight a line',
 		emailMe: 'Email me',
@@ -43,8 +48,13 @@ const ui = {
 	},
 	es: {
 		skipLink: 'Saltar al contenido principal',
+		metaTitle: 'Kevin Pleitez | Desarrollador Fullstack y Mobile en El Salvador',
 		metaDescription:
-			'Desarrollador Fullstack con más de 7 años en mobile (iOS, Android, Flutter), backend (Node.js, Java, PHP) y desarrollo asistido por IA.',
+			'Desarrollador Fullstack y Mobile en San Salvador con más de 7 años en iOS, Android, Flutter, Node.js y Java. Disponible para empleo remoto y freelance.',
+		notFoundTitle: 'Página no encontrada | Kevin Pleitez',
+		notFoundHeading: 'Página no encontrada',
+		notFoundText: 'La página que buscas no existe o fue movida.',
+		notFoundHome: 'Ir al inicio',
 		languageSwitch: 'Idioma',
 		highlightLine: 'Resaltar una línea',
 		emailMe: 'Escríbeme',
