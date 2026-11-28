@@ -1,0 +1,71 @@
+---
+import SocialIcon from './SocialIcon.astro';
+import { getLang, useTranslations } from '../i18n/ui';
+
+interface Props {
+	email: string;
+}
+
+const { email } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+---
+
+<!--
+	Phones only: a thumb-reach email action that appears once the hero terminus
+	scrolls away and hides again when the closing terminus is on screen.
+-->
+<div class="contact-bar" data-contact-bar hidden>
+	<a class="sign-button is-primary" href={`mailto:${email}`}>
+		<SocialIcon name="email" />
+		{t('emailMe')}
+	</a>
+</div>
+
+<style>
+	.contact-bar {
+		position: fixed;
+		right: var(--space-4);
+		bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+		z-index: 20;
+		transition:
+			opacity 0.25s var(--ease-out),
+			transform 0.25s var(--ease-out);
+	}
+
+	.contact-bar[hidden] {
+		display: block;
+		opacity: 0;
+		transform: translateY(150%);
+		pointer-events: none;
+		visibility: hidden;
+	}
+
+	.contact-bar .sign-button {
+		border-color: var(--color-ground);
+		outline: 2px solid var(--color-ink);
+	}
+
+	@media (min-width: 641px) {
+		.contact-bar {
+			display: none !important;
+		}
+	}
+</style>
+
+<script>
+	const bar = document.querySelector<HTMLElement>('[data-contact-bar]');
+	const anchors = document.querySelectorAll('.terminus, #contact');
+
+	if (bar && anchors.length > 0 && 'IntersectionObserver' in window) {
+		const visible = new Set<Element>();
+		const observer = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) visible.add(entry.target);
+				else visible.delete(entry.target);
+			}
+			bar.hidden = visible.size > 0;
+		});
+		anchors.forEach((anchor) => observer.observe(anchor));
+	}
+</script>

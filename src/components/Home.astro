@@ -1,0 +1,44 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Hero from './Hero.astro';
+import Experience from './Experience.astro';
+import Projects from './Projects.astro';
+import Skills from './Skills.astro';
+import Education from './Education.astro';
+import Certifications from './Certifications.astro';
+import Contact from './Contact.astro';
+import Footer from './Footer.astro';
+import MobileContactBar from './MobileContactBar.astro';
+import { getProfile } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
+
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const profile = getProfile(lang);
+---
+
+<Layout title={`${profile.name} - ${profile.title}`} description={t('metaDescription')}>
+	<Hero
+		name={profile.name}
+		title={profile.title}
+		tagline={profile.tagline}
+		location={profile.location}
+		languages={profile.languages}
+		availability={profile.availability}
+		email={profile.email}
+		links={profile.socialLinks}
+	/>
+	<Experience experiences={profile.experiences} />
+	<Projects projects={profile.projects} />
+	<Skills skillCategories={profile.skillCategories} />
+	<Education education={profile.education} />
+	<Certifications certifications={profile.certifications} />
+	<Contact
+		availability={profile.availability}
+		email={profile.email}
+		location={profile.location}
+		links={profile.socialLinks}
+	/>
+	<Footer name={profile.name} />
+	<MobileContactBar email={profile.email} />
+</Layout>

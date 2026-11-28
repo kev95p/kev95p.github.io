@@ -1,124 +1,90 @@
 ---
-interface EducationItem {
-	institution: string;
-	degree: string;
-	location: string;
-	years: string;
-}
+import type { EducationItem } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
 
 interface Props {
 	education: EducationItem[];
 }
 
 const { education } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
 ---
 
 <section id="education" class="education" aria-labelledby="education-heading">
 	<div class="container">
-		<h2 id="education-heading">Education</h2>
-		<ol class="education-list" role="list">
+		<h2 id="education-heading">{t('education')}</h2>
+		<ul class="entries" role="list">
 			{
-				education.map((item) => (
-					<li class="education-item">
-						<article class="card">
-							<div class="card-header">
-								<div class="institution-wrapper">
-									<h3 class="degree">{item.degree}</h3>
-									<span class="institution">{item.institution}</span>
-								</div>
-								<span class="years">{item.years}</span>
-							</div>
-							<span class="location">{item.location}</span>
-						</article>
+				education.map((edu) => (
+					<li class="entry">
+						<h3 class="degree">{edu.degree}</h3>
+						<p class="meta">
+							{edu.institution}
+							<span class="dot-before">{edu.location}</span>
+						</p>
+						<p class="years">{edu.years}</p>
 					</li>
 				))
 			}
-		</ol>
+		</ul>
 	</div>
 </section>
 
 <style>
 	.education {
-		background-color: var(--color-surface);
+		padding-bottom: 0;
 	}
 
-	.education-list {
+	.entries {
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: var(--spacing-sm);
 	}
 
-	.card {
-		background-color: var(--color-background);
-		border-radius: var(--border-radius);
-		padding: var(--spacing-sm);
-		border: 1px solid var(--color-border);
-	}
-
-	.card-header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: var(--spacing-xs);
-		flex-wrap: wrap;
-	}
-
-	.institution-wrapper {
-		display: flex;
-		flex-direction: column;
-		gap: 0.125rem;
+	.entry {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--space-1) var(--space-5);
 	}
 
 	.degree {
-		color: var(--color-text);
-		font-size: 0.95rem;
-		line-height: 1.3;
+		font-size: var(--text-title-sm);
 	}
 
-	.institution {
-		color: var(--color-primary);
-		font-weight: 500;
-		font-size: 0.85rem;
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		grid-column: 1;
+		color: var(--color-ink-muted);
 	}
-
-	.period {
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
-		white-space: nowrap;
-		background-color: rgba(96, 165, 250, 0.1);
-		padding: 0.125rem 0.5rem;
-		border-radius: 9999px;
-	}
-
-	.location {
-		color: var(--color-text-muted);
-		font-size: 0.75rem;
-		display: block;
-		margin-top: 0.25rem;
-	}
-
-	@media (min-width: 640px) {
-		.card-header {
-			flex-wrap: nowrap;
-		}
-
-		.degree {
-			font-size: 1rem;
-		}
-
-		.institution {
-			font-size: 0.9rem;
-		}
 
 	.years {
-			font-size: 0.8rem;
+		grid-column: 2;
+		grid-row: 1;
+		color: var(--color-ink-muted);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	@media (max-width: 640px) {
+		.entry {
+			grid-template-columns: 1fr;
 		}
 
-		.location {
-			font-size: 0.8rem;
+		.years {
+			grid-column: 1;
+			grid-row: auto;
+		}
+
+		/* Location drops to its own line here, so it loses the leading dot. */
+		.meta .dot-before {
+			flex-basis: 100%;
+		}
+
+		.meta .dot-before::before {
+			display: none;
 		}
 	}
 </style>

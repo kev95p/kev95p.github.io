@@ -1,27 +1,53 @@
 ---
-interface SkillCategory {
-	category: string;
-	skills: string[];
-}
+import { getLines, type SkillCategory } from '../data/profile';
+import { getLang, useTranslations } from '../i18n/ui';
 
 interface Props {
 	skillCategories: SkillCategory[];
 }
 
 const { skillCategories } = Astro.props;
+const lang = getLang(Astro.currentLocale);
+const t = useTranslations(lang);
+const lines = getLines(lang);
+
+const onLines = lines.flatMap((line) => {
+	const category = skillCategories.find((c) => c.line === line.id);
+	return category ? [{ line, category }] : [];
+});
+const acrossLines = skillCategories.filter((c) => !c.line);
 ---
 
 <section id="skills" class="skills" aria-labelledby="skills-heading">
 	<div class="container">
-		<h2 id="skills-heading">Skills</h2>
-		<ul class="skills-grid" role="list">
+		<h2 id="skills-heading">{t('skills')}</h2>
+
+		<ul class="legend" role="list">
 			{
-				skillCategories.map((category) => (
-					<li class="skill-category">
-						<h3 class="category-title">{category.category}</h3>
-						<ul class="skill-tags" role="list">
+				onLines.map(({ line, category }) => (
+					<li class="legend-row" data-lines={line.id} style={`--line: var(--line-${line.id})`}>
+						<span class="legend-swatch" aria-hidden="true" />
+						<div>
+							<h3 class="legend-name">{category.category}</h3>
+							<ul class="legend-skills dot-list" role="list">
+								{category.skills.map((skill) => (
+									<li>{skill}</li>
+								))}
+							</ul>
+						</div>
+					</li>
+				))
+			}
+		</ul>
+
+		<ul class="across" role="list">
+			{
+				acrossLines.map((category) => (
+					<li>
+						<h3 class="across-name">{category.category}</h3>
+						<ul class="across-skills dot-list" role="list">
 							{category.skills.map((skill) => (
-								<li class="skill-tag">{skill}</li>
+								<li>{skill}</li>
 							))}
 						</ul>
 					</li>
@@ -32,102 +58,66 @@ const { skillCategories } = Astro.props;
 </section>
 
 <style>
-	.skills {
-		background-color: var(--color-surface);
-	}
-
-	.skills-grid {
+	.legend {
 		display: grid;
-		gap: var(--spacing-sm);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-6) var(--space-7);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.skill-category {
-		background-color: var(--color-background);
-		border-radius: var(--border-radius);
-		padding: var(--spacing-sm);
-		border: 1px solid var(--color-border);
+	.legend-row {
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr);
+		gap: var(--space-4);
+		align-items: start;
 	}
 
-	.category-title {
-		color: var(--color-text);
-		margin: 0 0 0.5rem 0;
-		font-size: 0.85rem;
-		font-weight: 600;
-		letter-spacing: 0.02em;
-		text-transform: uppercase;
+	.legend-swatch {
+		height: var(--stroke);
+		margin-top: 0.7rem;
+		background-color: var(--line);
 	}
 
-	.skill-tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem;
-		margin: 0;
-		padding: 0;
+	.legend-name {
+		font-size: var(--text-title-sm);
+	}
+
+	.legend-skills {
+		margin-top: var(--space-2);
+		color: var(--color-ink-muted);
+	}
+
+	.across {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-5) var(--space-6);
+		margin: var(--space-7) 0 0;
+		padding: var(--space-6) 0 0;
+		border-top: 1px solid var(--color-rule);
 		list-style: none;
 	}
 
-	.skill-tag {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.3rem 0.6rem;
-		background-color: rgba(96, 165, 250, 0.12);
-		color: var(--color-primary);
-		border-radius: 6px;
-		font-size: 0.75rem;
-		font-weight: 500;
-		transition: all 0.15s ease;
-		border: 1px solid transparent;
-		list-style: none;
+	.across-name {
+		font-size: var(--text-ui);
+		font-weight: 700;
 	}
 
-	.skill-tag:hover {
-		background-color: rgba(96, 165, 250, 0.25);
-		border-color: var(--color-primary);
-		transform: translateY(-1px);
+	.across-skills {
+		margin-top: var(--space-1);
+		color: var(--color-ink-muted);
+		font-size: var(--text-small);
 	}
 
-	@media (min-width: 400px) {
-		.skill-tag {
-			font-size: 0.8rem;
-			padding: 0.35rem 0.7rem;
-		}
-	}
-
-	@media (min-width: 480px) {
-		.skills-grid {
-			grid-template-columns: repeat(2, 1fr);
-			gap: var(--spacing-md);
+	@media (max-width: 760px) {
+		.legend,
+		.across {
+			grid-template-columns: 1fr;
 		}
 
-		.skill-category {
-			padding: var(--spacing-md);
-		}
-
-		.category-title {
-			font-size: 0.9rem;
-			margin-bottom: 0.75rem;
-		}
-
-		.skill-tags {
-			gap: 0.5rem;
-		}
-
-		.skill-tag {
-			font-size: 0.85rem;
-			padding: 0.4rem 0.8rem;
-		}
-	}
-
-	@media (min-width: 640px) {
-		.category-title {
-			font-size: 0.95rem;
-		}
-
-		.skill-tag {
-			font-size: 0.9rem;
+		.legend-row {
+			grid-template-columns: 2.25rem minmax(0, 1fr);
 		}
 	}
 </style>
