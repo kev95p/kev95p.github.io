@@ -48,3 +48,19 @@ The site is configured for static export and deployed to **GitHub Pages** at `ht
 ## License
 
 MIT
+
+## Deployment
+
+Production (`https://me.kpleitez.dev`) runs on the VPS (`ovhcloud-vps-1` in `~/.ssh/config`):
+Cloudflare → Traefik → an nginx container defined in `/opt/stacks/website/compose.yaml`.
+Details and recovery notes live in `/opt/website/README.md` on the VPS.
+
+Deploy the current commit with:
+
+```sh
+scripts/deploy-vps.sh
+```
+
+It builds locally, uploads `dist/`, builds `personal-website:<date>-<sha>` on the VPS,
+switches the Compose service to it, verifies the site, and restores the previous image if
+any check fails. Pushes to `main` still publish the GitHub Pages copy at `kev95p.github.io`.
