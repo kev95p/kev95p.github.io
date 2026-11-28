@@ -11,13 +11,22 @@ import Footer from './Footer.astro';
 import MobileContactBar from './MobileContactBar.astro';
 import { getProfile } from '../data/profile';
 import { getLang, useTranslations } from '../i18n/ui';
+import { homeSchema } from '../data/schema';
 
 const lang = getLang(Astro.currentLocale);
 const t = useTranslations(lang);
 const profile = getProfile(lang);
+const title = t('metaTitle');
+const description = t('metaDescription');
+const jsonLd = await homeSchema({
+	lang,
+	site: Astro.site ?? new URL('https://me.kpleitez.dev'),
+	title,
+	description,
+});
 ---
 
-<Layout title={`${profile.name} - ${profile.title}`} description={t('metaDescription')}>
+<Layout title={title} description={description} jsonLd={jsonLd}>
 	<Hero
 		name={profile.name}
 		title={profile.title}

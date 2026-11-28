@@ -53,6 +53,8 @@ export interface ExperienceItem {
 	company: string;
 	role: string;
 	period: string;
+	/** Current job: used as `worksFor` in the structured data. */
+	current?: boolean;
 	/** End client the work was delivered to, when different from the employer. */
 	client?: string;
 	/** One-line summary of the role. Featured roles use it as the lead line. */
@@ -104,7 +106,7 @@ const profileEn: Profile = {
 	languages: 'Spanish (native), English (intermediate)',
 	availability: 'Open to remote full-time roles and freelance projects.',
 	email: 'pleitez95geova@gmail.com',
-	website: 'https://kev95p.github.io',
+	website: 'https://me.kpleitez.dev',
 	introduction:
 		'Fullstack developer with 7+ years of experience building native and cross-platform mobile applications, scalable backend services, and enterprise web systems. Specialized in iOS (SwiftUI/UIKit), Android (Jetpack Compose/Kotlin), Flutter, Node.js (NestJS/Express), Java (Spring Boot), and PHP (Laravel). Proven track record leading architecture decisions, integrating AI-assisted development workflows, and delivering mission-critical solutions for retail, fintech, and government sectors.',
 	education: [
@@ -121,6 +123,7 @@ const profileEn: Profile = {
 			lines: ['mobile', 'backend', 'ai'],
 			role: 'Fullstack & Mobile Developer',
 			period: 'May 2025 – Present',
+			current: true,
 			client: 'Walmart Centroamérica',
 			featured: true,
 			summary:
