@@ -43,7 +43,7 @@ pnpm build
 
 echo "==> Uploading dist/ to ${HOST}:~/${RELEASE_DIR}"
 ssh "$HOST" "mkdir -p ~/${RELEASE_DIR}/dist"
-tar -C dist -czf - . | ssh "$HOST" "tar -xzf - -C ~/${RELEASE_DIR}/dist"
+COPYFILE_DISABLE=1 tar --no-xattrs -C dist -czf - . | ssh "$HOST" "tar -xzf - -C ~/${RELEASE_DIR}/dist"
 
 echo "==> Building image and switching the service"
 ssh "$HOST" bash -s -- "$TAG" "$RELEASE_DIR" "$COMPOSE_FILE" "$COMPOSE_LINK" "$NGINX_BASE" "$DOMAIN" <<'REMOTE'
